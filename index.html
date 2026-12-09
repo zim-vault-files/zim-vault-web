@@ -41,11 +41,30 @@ button:hover{opacity:.85}
 footer{text-align:center;padding:25px;border-top:1px solid #202a3c;color:#71819b;font-size:12px}
 .hidden{display:none}
 @media(max-width:550px){.hero h1{font-size:29px}.search{flex-direction:column}.search button{width:100%}header{padding:18px 5%}}
+
+body{background:radial-gradient(circle at 15% 10%,#1b2a7a88,transparent 45%),radial-gradient(circle at 90% 35%,#5a1a8a77,transparent 45%),radial-gradient(circle at 40% 95%,#065a7a77,transparent 45%),#050816;background-attachment:fixed}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+header{flex-direction:column;gap:14px;border:0;padding-bottom:0}
+.brand-img{width:min(250px,68vw);aspect-ratio:1;border-radius:50%;object-fit:cover;animation:pulse 2.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px #28d7ff,0 0 30px #7b4dff}50%{box-shadow:0 0 28px #ffd25a,0 0 60px #28a8ff}}
+.logo,.hero h1,.hero h1 span{background:linear-gradient(90deg,#3ee8ff,#8b6bff,#ff5fc8,#ffd25a,#3ee8ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 7s linear infinite}
+.logo span{color:transparent}
+.hero{padding-top:28px}
+.hero h1{filter:drop-shadow(0 0 12px #5b7cff99)}
+@keyframes flow{to{background-position:300% 0}}
+.category,.file,.search input{background:rgba(25,38,80,.5);border-color:#5fd8ff55;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.category:hover,.category.active{box-shadow:0 0 20px #3ee8ff88}
+button{background:linear-gradient(90deg,#3ee8ff,#a98bff,#3ee8ff);background-size:200% 100%;animation:shine 3s linear infinite;box-shadow:0 0 14px #3ee8ff66}
+@keyframes shine{to{background-position:200% 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}#fx{display:none}}
 </style>
 </head>
 <body>
 
+<canvas id="fx" aria-hidden="true"></canvas>
+
 <header>
+  <img class="brand-img" src="file_000000008580821192ecbc7ca07ad857.png" alt="ZIM VAULT logo" onerror="this.onerror=null;this.src='logo.png'">
   <div class="logo">ZIM <span>VAULT</span></div>
   <div class="header-tag">PUBLIC FILE SHARING</div>
 </header>
@@ -242,6 +261,56 @@ function refreshFiles(){
     location.reload();
   }
 }
+</script>
+<script>
+(()=>{
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+const c=document.getElementById("fx"),x=c.getContext("2d"),R=Math.random;
+let W,H;
+function size(){W=c.width=innerWidth;H=c.height=innerHeight}
+size();addEventListener("resize",size);
+const petals=Array.from({length:16},()=>({x:R()*W,y:R()*H,r:4+R()*4,v:.4+R()*.7,a:R()*6}));
+const dots=Array.from({length:28},()=>({x:R()*W,y:R()*H,v:.1+R()*.3,a:R()*6}));
+let sparks=[],balls=[],nextBurst=0,nextBall=0;
+function frame(t){
+  x.clearRect(0,0,W,H);
+  if(t>nextBurst){
+    nextBurst=t+1100+R()*1400;
+    const bx=W*(.1+R()*.8),by=H*(.08+R()*.45),h=R()*360;
+    for(let i=0;i<34;i++){const a=i/34*6.283,s=1+R()*2.2;sparks.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,h})}
+  }
+  if(t>nextBall){
+    nextBall=t+1800+R()*2000;
+    const left=R()<.5;
+    balls.push({x:left?-20:W+20,y:R()*H*.8,vx:(left?1:-1)*(5+R()*3),vy:R()*2-1});
+  }
+  sparks=sparks.filter(p=>p.l>0);
+  for(const p of sparks){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.025;p.l-=.016;
+    x.fillStyle=`hsla(${p.h},100%,65%,${p.l})`;x.fillRect(p.x,p.y,2.5,2.5);
+  }
+  balls=balls.filter(b=>b.x>-90&&b.x<W+90);
+  for(const b of balls){
+    b.x+=b.vx;b.y+=b.vy;
+    const g=x.createLinearGradient(b.x,b.y,b.x-b.vx*12,b.y-b.vy*12);
+    g.addColorStop(0,"#ffd76a");g.addColorStop(1,"rgba(255,70,0,0)");
+    x.strokeStyle=g;x.lineWidth=2.5;x.beginPath();x.moveTo(b.x,b.y);x.lineTo(b.x-b.vx*12,b.y-b.vy*12);x.stroke();
+  }
+  x.fillStyle="rgba(255,135,190,.7)";
+  for(const p of petals){
+    p.y+=p.v;p.a+=.02;p.x+=Math.sin(p.a)*.6;
+    if(p.y>H+10){p.y=-10;p.x=R()*W}
+    x.beginPath();x.ellipse(p.x,p.y,p.r,p.r*.55,p.a,0,6.283);x.fill();
+  }
+  for(const d of dots){
+    d.y-=d.v;d.a+=.03;
+    if(d.y<0){d.y=H;d.x=R()*W}
+    x.fillStyle=`rgba(130,230,255,${.4+Math.sin(d.a)*.3})`;x.fillRect(d.x,d.y,2,2);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
 </script>
 </body>
   </html>
