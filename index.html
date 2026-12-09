@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<title>ZIM VAULT - File Sharing</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#080d18;color:#f5f7ff;min-height:100vh}
+header{padding:24px 6%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #202a3c}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:#55d6ff}
+.logo span{color:white}
+.header-tag{color:#8c9bb4;font-size:12px}
+.hero{text-align:center;padding:55px 18px 35px}
+.hero h1{font-size:38px;margin-bottom:12px}
+.hero h1 span{color:#55d6ff}
+.hero p{color:#9ba9c0;font-size:14px}
+.search{max-width:620px;margin:27px auto 0;display:flex;gap:10px}
+.search input{flex:1;min-width:0;padding:15px;border:1px solid #29374d;border-radius:12px;background:#111c2e;color:white;font-size:15px;outline:none}
+button{cursor:pointer;border:0;border-radius:10px;padding:13px 19px;background:#16b8e5;color:#06101d;font-weight:bold}
+button:hover{opacity:.85}
+.container{max-width:1150px;margin:auto;padding:15px 20px 55px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:28px 0 18px}
+.section-head h2{font-size:20px}
+.muted{color:#8d9cb4;font-size:12px}
+.categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:14px}
+.category{background:#111c2e;border:1px solid #26354b;border-radius:15px;padding:22px 12px;text-align:center;cursor:pointer;transition:.2s}
+.category:hover,.category.active{border-color:#36c9f2;background:#142941;transform:translateY(-2px)}
+.category .emoji{font-size:30px;margin-bottom:10px}
+.category h3{font-size:14px}
+.category small{display:block;color:#8293ae;margin-top:6px}
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.file{background:#111c2e;border:1px solid #26354b;padding:17px;border-radius:13px;display:flex;align-items:center;gap:12px}
+.file-icon{font-size:27px}
+.file-info{flex:1;min-width:0}
+.file-info h3{font-size:13px;overflow-wrap:anywhere;margin-bottom:6px}
+.file-info p{font-size:11px;color:#8293ae}
+.download{padding:10px 12px;font-size:12px}
+.status{text-align:center;padding:35px 12px;color:#94a5bd;font-size:14px}
+footer{text-align:center;padding:25px;border-top:1px solid #202a3c;color:#71819b;font-size:12px}
+.hidden{display:none}
+@media(max-width:550px){.hero h1{font-size:29px}.search{flex-direction:column}.search button{width:100%}header{padding:18px 5%}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ZIM <span>VAULT</span></div>
+  <div class="header-tag">PUBLIC FILE SHARING</div>
+</header>
+
+<section class="hero">
+  <h1>Welcome to <span>ZIM VAULT</span></h1>
+  <p>Explore, discover and download your favourite files.</p>
+  <div class="search">
+    <input id="searchInput" type="search" placeholder="Search files...">
+    <button onclick="searchFiles()">SEARCH</button>
+  </div>
+</section>
+
+<main class="container">
+  <div class="section-head">
+    <h2>Browse Categories</h2>
+    <span class="muted">Choose a category</span>
+  </div>
+
+  <div class="categories" id="categories">
+    <div class="category" onclick="openCategory('APK',this)">
+      <div class="emoji">📱</div><h3>APK</h3><small>Android Apps</small>
+    </div>
+    <div class="category" onclick="openCategory('Video',this)">
+      <div class="emoji">🎬</div><h3>Videos</h3><small>Video Files</small>
+    </div>
+    <div class="category" onclick="openCategory('Audio',this)">
+      <div class="emoji">🎵</div><h3>Audio</h3><small>Music & Audio</small>
+    </div>
+    <div class="category" onclick="openCategory('Documents',this)">
+      <div class="emoji">📄</div><h3>Documents</h3><small>Office Files</small>
+    </div>
+    <div class="category" onclick="openCategory('PDF',this)">
+      <div class="emoji">📕</div><h3>PDF</h3><small>PDF Documents</small>
+    </div>
+    <div class="category" onclick="openCategory('Others',this)">
+      <div class="emoji">📦</div><h3>Others</h3><small>Other Files</small>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2 id="fileTitle">Available Files</h2>
+    <button onclick="refreshFiles()">↻ Refresh</button>
+  </div>
+
+  <div id="files" class="files">
+    <div class="status">Select a category to explore files.</div>
+  </div>
+</main>
+
+<footer>
+  © 2026 ZIM VAULT. All Rights Reserved.
+</footer>
+
+<script>
+const SUPABASE_URL = "https://voyhjzqtldmswtordwcx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6J5WOuIvZmR9mVitn1y1rA_NNAeGKYu";
+const BUCKET = "zim-vault-files";
+
+let currentCategory = "";
+let allFiles = [];
+
+function ready(){
+  return SUPABASE_KEY !== "PASTE_YOUR_SUPABASE_ANON_PUBLIC_KEY_HERE"
+    && SUPABASE_KEY.length > 20;
+  }
+
+function formatSize(bytes){
+  if(!bytes) return "File";
+  if(bytes < 1024) return bytes+" B";
+  if(bytes < 1048576) return (bytes/1024).toFixed(1)+" KB";
+  return (bytes/1048576).toFixed(1)+" MB";
+}
+
+function fileIcon(name){
+  const ext=name.split(".").pop().toLowerCase();
+  if(["apk"].includes(ext))return "📱";
+  if(["mp4","mkv","mov","webm"].includes(ext))return "🎬";
+  if(["mp3","wav","ogg","m4a"].includes(ext))return "🎵";
+  if(["pdf"].includes(ext))return "📕";
+  if(["doc","docx","txt","xls","xlsx"].includes(ext))return "📄";
+  return "📦";
+}
+
+async function getObjects(prefix){
+  const response=await fetch(
+    `${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,
+    {
+      method:"POST",
+      headers:{
+        "apikey":SUPABASE_KEY,
+        "Authorization":"Bearer "+SUPABASE_KEY,
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        prefix:prefix,
+        limit:100,
+        offset:0,
+        sortBy:{column:"name",order:"asc"}
+      })
+    }
+  );
+  if(!response.ok)throw new Error("Supabase error: "+response.status);
+  return await response.json();
+}
+
+async function openCategory(category,element){
+  if(!ready()){
+    document.getElementById("files").innerHTML=
+      '<div class="status">Supabase API Key এখনো বসানো হয়নি। সেটি বসানোর পর ফাইল দেখা যাবে।</div>';
+    return;
+  }
+
+  currentCategory=category;
+  document.querySelectorAll(".category").forEach(c=>c.classList.remove("active"));
+  if(element)element.classList.add("active");
+
+  document.getElementById("fileTitle").textContent=category+" Files";
+  document.getElementById("files").innerHTML='<div class="status">Loading files...</div>';
+
+  try{
+    let data=await getObjects(category+"/");
+
+    if(category==="Video" && data.length===0){
+      data=await getObjects("Videos/");
+      if(data.length)currentCategory="Videos";
+    }
+
+    allFiles=data.filter(f=>f.name && f.id);
+    showFiles(allFiles);
+  }catch(error){
+    document.getElementById("files").innerHTML=
+      '<div class="status">Files could not be loaded. Please check your Supabase settings.</div>';
+    console.error(error);
+  }
+}
+
+function showFiles(files){
+  const box=document.getElementById("files");
+  if(!files.length){
+    box.innerHTML='<div class="status">No files available in this category.</div>';
+    return;
+  }
+
+  box.innerHTML=files.map(file=>{
+    const path=currentCategory+"/"+file.name;
+    const url=SUPABASE_URL+"/storage/v1/object/public/"+
+      BUCKET+"/"+path.split("/").map(encodeURIComponent).join("/");
+
+    return `
+      <div class="file">
+        <div class="file-icon">${fileIcon(file.name)}</div>
+        <div class="file-info">
+          <h3>${escapeHTML(file.name)}</h3>
+          <p>${formatSize(file.metadata?.size)}</p>
+        </div>
+        <button class="download" onclick="downloadFile('${encodeURIComponent(url)}')">
+          Download
+        </button>
+      </div>`;
+  }).join("");
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function downloadFile(encodedUrl){
+  const a=document.createElement("a");
+  a.href=decodeURIComponent(encodedUrl);
+  a.target="_blank";
+  a.rel="noopener";
+  a.click();
+}
+
+function searchFiles(){
+  const q=document.getElementById("searchInput").value.toLowerCase().trim();
+  if(!q)return;
+  if(!currentCategory){
+    alert("Please select a category first.");
+    return;
+  }
+  showFiles(allFiles.filter(f=>f.name.toLowerCase().includes(q)));
+}
+
+function refreshFiles(){
+  if(currentCategory){
+    const active=[...document.querySelectorAll(".category")]
+      .find(el=>el.classList.contains("active"));
+    openCategory(currentCategory,active);
+  }else{
+    location.reload();
+  }
+}
+</script>
+</body>
+  </html>
